@@ -425,18 +425,21 @@ initCityHero();
         return {
           type: "Feature",
           geometry: { type: "Point", coordinates: [Number(stop.lon), Number(stop.lat)] },
-         properties: {
-  name: stop.name || "Hållplats",
-  stopId: stop.stopId,
-  parentId: stop.parentId || "",
-  tz: stop.tz || "",
-  lat: Number(stop.lat),
-  lon: Number(stop.lon),
-  country: String(stop.stopId || "").slice(0, 2).toUpperCase(),
-  modes: (stop.modes || []).join(" "),
-  mode
-},
+         
+        properties: {
+          name: stop.name || "Hållplats",
+          stopId: stop.stopId,
+          parentId: stop.parentId || "",
+          tz: stop.tz || "",
+          lat: Number(stop.lat),
+          lon: Number(stop.lon),
+          country: String(stop.stopId || "").slice(0, 2).toUpperCase(),
+          modes: (stop.modes || []).join(" "),
+          mode
+        },
+        };
       }).filter(Boolean);
+
       transitMap.getSource("transit-stops")?.setData({ type: "FeatureCollection", features });
       setMapStatus(features.length ? `${features.length.toLocaleString("sv-SE")} hållplatser i kartutsnittet` : "Inga hållplatser hittades i det här området.");
     } catch (error) {
