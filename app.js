@@ -5,13 +5,15 @@
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-  const transportIconFiles = {
-    bus: "assets/transport/buss-kollektivia.svg",
-    metro: "assets/transport/tunnelbana-kollektivia.svg",
-    train: "assets/transport/tag-kollektivia.svg",
-    tram: "assets/transport/sparvagn-kollektivia.svg",
-    ferry: "assets/transport/bat-kollektivia.svg",
-  };
+  
+const transportIconFiles = {
+  bus: "images/buss-kollektivia.svg",
+  metro: "images/tunnelbana-kollektivia.svg",
+  train: "images/tag-kollektivia.svg",
+  tram: "images/sparvagn-kollektivia.svg",
+  ferry: "images/bat-kollektivia.svg",
+};
+
   const createTransportIcon = (mode) => {
     const icon = document.createElement("span");
     icon.className = `ico transport-icon transport-icon-${mode}`;
