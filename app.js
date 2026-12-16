@@ -400,52 +400,134 @@ initCityHero();
     clearTimeout(mapLoadTimer);
     mapLoadTimer = setTimeout(loadVisibleStops, 350);
   };
+  
   const loadVisibleStops = async () => {
     if (!mapReady || mapView.hidden) return;
+
     const bounds = transitMap.getBounds();
-    const south = bounds.getSouth(), west = bounds.getWest(), north = bounds.getNorth(), east = bounds.getEast();
-    if (transitMap.getZoom() < 10.5 || (north - south) * (east - west) > 0.055) {
+    const south = bounds.getSouth();
+    const west = bounds.getWest();
+    const north = bounds.getNorth();
+    const east = bounds.getEast();
+
+    if (
+      transitMap.getZoom() < 10.5 ||
+      (north - south) * (east - west) > 0.055
+    ) {
       stopsController?.abort();
-      transitMap.getSource("transit-stops")?.setData({ type: "FeatureCollection", features: [] });
+
+      transitMap.getSource("transit-stops")?.setData({
+        type: "FeatureCollection",
+        features: []
+      });
+
       setMapStatus("Zooma in för att visa hållplatserna i området.");
       return;
     }
+
     stopsController?.abort();
     stopsController = new AbortController();
-    setMapStatus("Hämtar hållplatser …");
-    const params = new URLSearchParams({ min: `${south},${west}`, max: `${north},${east}` });
-    try {
-      const stops = await getJson(`${apiBase}/v6/map/stops?${params}`, { signal: stopsController.signal });
-      const features = (Array.isArray(stops) ? stops : []).filter((stop) => {
-        const country = String(stop.stopId || "").slice(0, 2).toLowerCase();
-        return supportedMapCountries.has(country) && Number.isFinite(Number(stop.lat)) && Number.isFinite(Number(stop.lon));
-      }).map((stop) => {
-        const mode = markerMode(stop.modes || []);
-        if (!mode) return null;
-        return {
-          type: "Feature",
-          geometry: { type: "Point", coordinates: [Number(stop.lon), Number(stop.lat)] },
-         
-        properties: {
-          name: stop.name || "Hållplats",
-          stopId: stop.stopId,
-          parentId: stop.parentId || "",
-          tz: stop.tz || "",
-          lat: Number(stop.lat),
-          lon: Number(stop.lon),
-          country: String(stop.stopId || "").slice(0, 2).toUpperCase(),
-          modes: (stop.modes || []).join(" "),
-          mode
-        },
-        };
-      }).filter(Boolean);
 
-      transitMap.getSource("transit-stops")?.setData({ type: "FeatureCollection", features });
-      setMapStatus(features.length ? `${features.length.toLocaleString("sv-SE")} hållplatser i kartutsnittet` : "Inga hållplatser hittades i det här området.");
+    const currentController = stopsController;
+
+    setMapStatus("Hämtar hållplatser …");
+
+    const params = new URLSearchParams({
+      min: `${south},${west}`,
+      max: `${north},${east}`
+    });
+
+    try {
+      const stops = await getJson(
+        `${apiBase}/v6/map/stops?${params}`,
+        { signal: currentController.signal }
+      );
+
+      // Ignorera svar från äldre anrop om kartan hunnit flyttas.
+      if (stopsController !== currentController) return;
+
+      // Deduplikera endast på unikt stopId.
+      // Olika plattformar med samma namn eller parentId
+      // ska behållas som separata hållplatslägen.
+      const stopsById = new Map();
+
+      (Array.isArray(stops) ? stops : []).forEach((stop) => {
+        const stopId = String(stop.stopId || "").trim();
+        const lat = Number(stop.lat);
+        const lon = Number(stop.lon);
+
+        if (!stopId) return;
+
+        const country = stopId.slice(0, 2).toLowerCase();
+
+        if (!supportedMapCountries.has(country)) return;
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+
+        const mode = markerMode(stop.modes || []);
+
+        if (!mode) return;
+
+        if (!stopsById.has(stopId)) {
+          stopsById.set(stopId, {
+            stopId,
+            name: stop.name || "Hållplats",
+            parentId: stop.parentId || "",
+            tz: stop.tz || "",
+            lat,
+            lon,
+            country: country.toUpperCase(),
+            modes: Array.isArray(stop.modes) ? stop.modes : [],
+            mode
+          });
+        }
+      });
+
+      const features = [...stopsById.values()].map((stop) => ({
+        type: "Feature",
+        id: stop.stopId,
+        geometry: {
+          type: "Point",
+          coordinates: [stop.lon, stop.lat]
+        },
+        properties: {
+          name: stop.name,
+          stopId: stop.stopId,
+          parentId: stop.parentId,
+          tz: stop.tz,
+          lat: stop.lat,
+          lon: stop.lon,
+          country: stop.country,
+          modes: stop.modes.join(" "),
+          mode: stop.mode
+        }
+      }));
+
+      // Kontrollera igen innan kartans data uppdateras.
+      if (stopsController !== currentController) return;
+
+      transitMap.getSource("transit-stops")?.setData({
+        type: "FeatureCollection",
+        features
+      });
+
+      setMapStatus(
+        features.length
+          ? `${features.length.toLocaleString("sv-SE")} hållplatslägen i kartutsnittet`
+          : "Inga hållplatser hittades i det här området."
+      );
+
     } catch (error) {
-      if (error.name !== "AbortError") setMapStatus("Hållplatserna kunde inte hämtas. Försök panorera eller zooma igen.");
+      if (
+        error.name !== "AbortError" &&
+        stopsController === currentController
+      ) {
+        setMapStatus(
+          "Hållplatserna kunde inte hämtas. Försök panorera eller zooma igen."
+        );
+      }
     }
   };
+
 
   const formatStopTime = (isoTime, timeZone) => {
     if (!isoTime) return "–:–";
