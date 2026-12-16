@@ -1256,3 +1256,403 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
   .departure-panel { top: 10px; right: 10px; bottom: auto; width: min(360px, calc(100% - 20px)); max-height: min(56dvh, 520px); padding: 20px 16px; border-radius: 19px; }
   .map-credit { line-height: 1.45; }
 }
+
+
+/* =====================================================
+   KOLLEKTIVIA – LOCATION HERO & MOBILE GLASS OVERLAYS
+   ===================================================== */
+
+/* ---------- Hero / stadsbild ---------- */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 430px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid transparent;
+  background: transparent;
+  transition: background 0.5s ease;
+}
+
+.hero-fallback {
+  width: 100%;
+}
+
+.hero.has-city-image {
+  border-color: rgba(136, 217, 252, 0.22);
+
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(1, 15, 43, 0.02) 10%,
+      rgba(1, 15, 43, 0.18) 45%,
+      rgba(1, 15, 43, 0.92) 100%
+    ),
+    var(--city-image);
+
+  background-position: center;
+  background-size: cover;
+
+  box-shadow:
+    inset 0 0 70px rgba(1, 15, 43, 0.25),
+    0 24px 60px -38px #000;
+    
+  animation: city-image-enter 700ms ease both;
+}
+
+.hero.has-city-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    135deg,
+    rgba(136, 217, 252, 0.08),
+    transparent 60%
+  );
+  pointer-events: none;
+}
+
+.city-caption {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 30px;
+  animation: city-caption-enter 650ms 100ms both;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
+}
+
+.city-caption h1 {
+  max-width: 12ch;
+  margin: 5px 0 0;
+  color: #fff;
+  font-size: clamp(2.8rem, 5vw, 4.8rem);
+  line-height: 0.96;
+  letter-spacing: -0.055em;
+  font-weight: 700;
+}
+
+.city-caption p {
+  margin: 7px 0 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.city-eyebrow {
+  color: #c6efff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+@keyframes city-image-enter {
+  from {
+    opacity: 0;
+    transform: scale(1.025);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes city-caption-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* ---------- Mobil: stadsbild och overlays ---------- */
+
+@media (max-width: 720px) {
+
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin-top: 12px;
+  }
+
+  /* Visa hero även på telefon. */
+
+  .hero {
+    display: flex;
+    order: 0;
+    width: 100%;
+    max-width: none;
+    min-height: clamp(280px, 46vh, 390px);
+    margin: 0;
+    border-radius: 22px;
+  }
+
+  .hero.has-city-image {
+    background-position: center 42%;
+  }
+
+  .hero-fallback {
+    padding: 22px 18px;
+  }
+
+  .hero.has-city-image .city-caption {
+    padding: 24px 20px 76px;
+  }
+
+  .city-caption h1 {
+    font-size: clamp(2.8rem, 12vw, 4.1rem);
+  }
+
+  /* Gör själva formuläret transparent.
+     Varje del får sin egen separata glasruta. */
+
+  .planner {
+    position: relative;
+    z-index: 3;
+    order: 1;
+    width: 100%;
+    margin-top: -56px;
+  }
+
+  .planner.card {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* Gemensam glasdesign */
+
+  .planner-heading,
+  .planner .fields,
+  .planner .section-label,
+  .planner .modes,
+  .planner .time-row,
+  .planner .btn-primary,
+  .planner .hint {
+    position: relative;
+    border: 1px solid rgba(136, 217, 252, 0.23);
+    background: rgba(5, 28, 67, 0.84);
+    -webkit-backdrop-filter: blur(22px) saturate(1.4);
+    backdrop-filter: blur(22px) saturate(1.4);
+
+    box-shadow:
+      0 12px 30px rgba(0, 0, 0, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  }
+
+  /* Rubrik */
+
+  .planner-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin: 0 0 9px;
+    padding: 13px 15px;
+
+    border-radius: 17px;
+  }
+
+  .planner-heading h2 {
+    font-size: 1.35rem;
+  }
+
+  .planner-index {
+    padding: 5px 8px;
+  }
+
+  /* Startpunkt och mål – egen glasruta */
+
+  .planner .fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 40px;
+    grid-template-rows: auto auto;
+    gap: 8px;
+
+    padding: 9px;
+    border-radius: 17px;
+  }
+
+  .planner .field {
+    min-height: 58px;
+    padding: 9px 45px 9px 12px;
+
+    background: rgba(1, 15, 43, 0.9);
+    border-color: rgba(136, 217, 252, 0.18);
+    border-radius: 12px;
+  }
+
+  .planner .field-from {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .planner .field-to {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .planner .field input {
+    margin-top: 2px;
+    font-size: 0.92rem;
+  }
+
+  .planner .swap {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Färdsätt – separat overlay */
+
+  .planner .section-label {
+    display: block;
+    width: fit-content;
+
+    margin: 9px 0 0;
+    padding: 7px 12px;
+
+    border-radius: 12px;
+    font-size: 0.72rem;
+  }
+
+  .planner .modes {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+
+    width: 100%;
+    margin: 7px 0 0;
+    padding: 9px;
+
+    border-radius: 15px;
+    scrollbar-width: none;
+  }
+
+  .planner .modes::-webkit-scrollbar {
+    display: none;
+  }
+
+  .planner .chip {
+    flex: none;
+    height: 34px;
+    padding-inline: 11px;
+  }
+
+  /* Avgångstid – egen overlay */
+
+  .planner .time-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+
+    width: fit-content;
+    max-width: 100%;
+
+    margin-top: 9px;
+    padding: 7px;
+
+    border-radius: 14px;
+  }
+
+  /* Sökknappen – separat och tydlig */
+
+  .planner .btn-primary {
+    width: 100%;
+    height: 50px;
+
+    margin-top: 9px;
+
+    border: 0;
+    border-radius: 14px;
+
+    background: var(--accent);
+    color: var(--bg);
+
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+
+    transition:
+      transform 0.25s ease,
+      filter 0.25s ease;
+  }
+
+  .planner .btn-primary:active {
+    transform: scale(0.985);
+    filter: brightness(0.94);
+  }
+
+  /* Felmeddelande */
+
+  .planner .hint {
+    margin-top: 9px;
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+
+  /* Snyggare avstånd efter formuläret */
+
+  .results {
+    margin-top: 38px;
+  }
+
+  .help {
+    margin-top: 45px;
+  }
+}
+
+
+/* ---------- Mindre telefoner ---------- */
+
+@media (max-width: 390px) {
+
+  .hero {
+    min-height: 270px;
+  }
+
+  .city-caption {
+    padding: 18px;
+  }
+
+  .city-caption h1 {
+    font-size: 2.7rem;
+  }
+
+  .planner .field {
+    padding-left: 10px;
+  }
+
+  .planner .chip {
+    padding-inline: 9px;
+    font-size: 0.77rem;
+  }
+
+}
+
+
+/* ---------- Tillgänglighet ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .hero.has-city-image,
+  .city-caption {
+    animation: none;
+  }
+
+  .planner .btn-primary {
+    transition: none;
+  }
+
+}
