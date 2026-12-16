@@ -31,138 +31,107 @@ const initCityHero = async () => {
   const cityName = document.querySelector("#cityName");
   const cityCountry = document.querySelector("#cityCountry");
 
-  if (!hero || !navigator.geolocation) return;
+  if (!hero || !fallback || !caption || !cityName || !cityCountry) return;
 
-  // Hämta användarens position.
+  if (!("geolocation" in navigator)) {
+    console.info("Den här webbläsaren stöder inte platsåtkomst.");
+    return;
+  }
+
   const getPosition = () => new Promise((resolve, reject) => {
-    navigator.geolocation.getCurrentPosition(
-      resolve,
-      reject,
-      {
-        enableHighAccuracy: false,
-        timeout: 12000,
-        maximumAge: 15 * 60 * 1000
-      }
-    );
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: false,
+      timeout: 15000,
+      maximumAge: 5 * 60 * 1000
+    });
   });
 
   try {
+    // 1. Hämta användarens position.
     const position = await getPosition();
+    const { latitude, longitude } = position.coords;
 
-    const latitude = position.coords.latitude;
-    const longitude = position.coords.longitude;
-
-    // Identifiera närmaste stad med Transitous.
+    // 2. Översätt koordinaterna till stad och land.
+    // BigDataClouds kostnadsfria klient-API kräver ingen API-nyckel.
     const reverseUrl = new URL(
-      "https://api.transitous.org/api/v1/reverse-geocode"
+      "https://api.bigdatacloud.net/data/reverse-geocode-client"
     );
-
     reverseUrl.search = new URLSearchParams({
-      place: `${latitude},${longitude}`,
-      type: "STOP,PLACE,ADDRESS",
-      numResults: "20"
+      latitude: String(latitude),
+      longitude: String(longitude),
+      localityLanguage: "sv"
     });
 
     const reverseResponse = await fetch(reverseUrl);
-
     if (!reverseResponse.ok) {
-      throw new Error("Kunde inte identifiera platsen.");
+      throw new Error(`Geokodning misslyckades (HTTP ${reverseResponse.status}).`);
     }
 
-    const places = await reverseResponse.json();
+    const place = await reverseResponse.json();
+    const name = place.city || place.locality || place.localityName ||
+      place.principalSubdivision;
+    const country = place.countryName || "";
 
-    // Prioritera en riktig stad framför en adress eller hållplats.
-    const place =
-      places.find(item => item.type === "PLACE" && item.name) ||
-      places.find(item => item.name && item.country);
-
-    if (!place) {
-      throw new Error("Ingen stad hittades.");
+    if (!name) {
+      throw new Error("Kunde inte hitta något stadsnamn för positionen.");
     }
 
-    const name = place.name;
-    const countryCode = String(place.country || "").toUpperCase();
-
-    const country = countryCode
-      ? new Intl.DisplayNames(["sv"], {
-          type: "region"
-        }).of(countryCode)
-      : "";
-
-    // Hämta en representativ bild från Wikipedias bilddata.
-    const imageUrl = new URL(
-      "https://en.wikipedia.org/w/api.php"
-    );
-
-    imageUrl.search = new URLSearchParams({
-      action: "query",
-      format: "json",
-      origin: "*",
-      redirects: "1",
-      prop: "pageimages",
-      piprop: "thumbnail",
-      pithumbsize: "1600",
-      titles: name
-    });
-
-    const imageResponse = await fetch(imageUrl);
-
-    if (!imageResponse.ok) {
-      throw new Error("Kunde inte hämta stadsbilden.");
-    }
-
-    const imageData = await imageResponse.json();
-
-    const pages = Object.values(
-      imageData.query?.pages || {}
-    );
-
-    const image = pages.find(
-      page => page.thumbnail?.source
-    )?.thumbnail?.source;
-
-    if (!image) {
-      throw new Error("Ingen stadsbild hittades.");
-    }
-
-    // Ladda bilden innan vi visar stadssektionen.
-    await new Promise((resolve, reject) => {
-      const testImage = new Image();
-
-      testImage.onload = resolve;
-      testImage.onerror = reject;
-      testImage.src = image;
-    });
-
-    // Sätt stadens information.
+    // 3. Visa stad och land direkt. Bildhämtningen får inte blockera detta.
     cityName.textContent = name;
     cityCountry.textContent = country;
-
-    // Sätt bakgrundsbilden.
-    hero.style.setProperty(
-      "--city-image",
-      `url("${image}")`
-    );
-
-    // Aktivera stadsbilden.
-    hero.classList.add("has-city-image");
-
-    // Visa stadens namn och land.
     caption.hidden = false;
-
-    // Dölj den vanliga herotexten.
     fallback.hidden = true;
+    hero.classList.add("has-city");
+
+    // 4. Försök hitta en representativ stadsbild via Wikipedias sök-API.
+    // Om det misslyckas behåller vi stadsnamnet och en tonad reservbakgrund.
+    try {
+      const imageUrl = new URL("https://en.wikipedia.org/w/api.php");
+      imageUrl.search = new URLSearchParams({
+        action: "query",
+        format: "json",
+        origin: "*",
+        generator: "search",
+        gsrsearch: `${name} ${country} city`,
+        gsrlimit: "5",
+        prop: "pageimages",
+        piprop: "thumbnail",
+        pithumbsize: "1600"
+      });
+
+      const imageResponse = await fetch(imageUrl);
+      if (!imageResponse.ok) {
+        throw new Error(`Wikipedia svarade HTTP ${imageResponse.status}.`);
+      }
+
+      const imageData = await imageResponse.json();
+      const pages = Object.values(imageData.query?.pages || {});
+      const image = pages.find(page => page.thumbnail?.source)?.thumbnail?.source;
+
+      if (image) {
+        await new Promise((resolve, reject) => {
+          const testImage = new Image();
+          testImage.onload = resolve;
+          testImage.onerror = reject;
+          testImage.src = image;
+        });
+
+        hero.style.setProperty("--city-image", `url("${image}")`);
+        hero.classList.add("has-city-image");
+      } else {
+        console.info("Staden hittades, men Wikipedia hade ingen lämplig bild.");
+      }
+    } catch (imageError) {
+      console.info("Stadsbilden kunde inte hämtas:", imageError.message);
+    }
 
   } catch (error) {
-    // Om användaren nekar platsåtkomst,
-    // eller om något annat misslyckas,
-    // behåller vi den vanliga herotexten.
-
-    console.info("Stadsbild visas inte:", error.message);
+    console.info("Stadsinformation kunde inte visas:", error.message);
+    // Reservtexten lämnas synlig om platsåtkomst/geokodning misslyckas.
   }
 };
 
-// Starta automatiskt när sidan laddas.
+// Starta när appens skript laddas.
 initCityHero();
 
   $$(".field").forEach((field) => field.addEventListener("click", (event) => {
