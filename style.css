@@ -1282,6 +1282,17 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
   width: 100%;
 }
 
+.hero.has-city {
+  border-color: rgba(136, 217, 252, 0.22);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(1, 15, 43, 0.08) 0%,
+      rgba(1, 15, 43, 0.88) 100%
+    ),
+    linear-gradient(135deg, #294d70, #10243f);
+}
+
 .hero.has-city-image {
   border-color: rgba(136, 217, 252, 0.22);
 
@@ -1339,8 +1350,9 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .city-caption p {
   margin: 7px 0 0;
   color: rgba(255, 255, 255, 0.9);
-  font-size: 1.15rem;
-  font-weight: 600;
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
 }
 
 .city-eyebrow {
