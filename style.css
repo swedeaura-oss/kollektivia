@@ -79,11 +79,13 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
   -webkit-mask-size: contain;
   mask-size: contain;
 }
-.transport-icon-bus { --transport-icon-image: url("assets/transport/buss-kollektivia.svg"); }
-.transport-icon-metro { --transport-icon-image: url("assets/transport/tunnelbana-kollektivia.svg"); }
-.transport-icon-train { --transport-icon-image: url("assets/transport/tag-kollektivia.svg"); }
-.transport-icon-tram { --transport-icon-image: url("assets/transport/sparvagn-kollektivia.svg"); }
-.transport-icon-ferry { --transport-icon-image: url("assets/transport/bat-kollektivia.svg"); }
+
+.transport-icon-bus { --transport-icon-image: url("images/buss-kollektivia.svg"); }
+.transport-icon-metro { --transport-icon-image: url("images/tunnelbana-kollektivia.svg"); }
+.transport-icon-train { --transport-icon-image: url("images/tag-kollektivia.svg"); }
+.transport-icon-tram { --transport-icon-image: url("images/sparvagn-kollektivia.svg"); }
+.transport-icon-ferry { --transport-icon-image: url("images/bat-kollektivia.svg"); }
+
 
 :focus-visible {
   outline: 2px solid var(--accent);
