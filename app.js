@@ -21,6 +21,150 @@
 
   const from = $("#from");
   const to = $("#to");
+  
+/* ---------- Platsbaserad stadsbild ---------- */
+
+const initCityHero = async () => {
+  const hero = document.querySelector("#cityHero");
+  const fallback = document.querySelector("#heroFallback");
+  const caption = document.querySelector("#cityCaption");
+  const cityName = document.querySelector("#cityName");
+  const cityCountry = document.querySelector("#cityCountry");
+
+  if (!hero || !navigator.geolocation) return;
+
+  // Hämta användarens position.
+  const getPosition = () => new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(
+      resolve,
+      reject,
+      {
+        enableHighAccuracy: false,
+        timeout: 12000,
+        maximumAge: 15 * 60 * 1000
+      }
+    );
+  });
+
+  try {
+    const position = await getPosition();
+
+    const latitude = position.coords.latitude;
+    const longitude = position.coords.longitude;
+
+    // Identifiera närmaste stad med Transitous.
+    const reverseUrl = new URL(
+      "https://api.transitous.org/api/v1/reverse-geocode"
+    );
+
+    reverseUrl.search = new URLSearchParams({
+      place: `${latitude},${longitude}`,
+      type: "STOP,PLACE,ADDRESS",
+      numResults: "20"
+    });
+
+    const reverseResponse = await fetch(reverseUrl);
+
+    if (!reverseResponse.ok) {
+      throw new Error("Kunde inte identifiera platsen.");
+    }
+
+    const places = await reverseResponse.json();
+
+    // Prioritera en riktig stad framför en adress eller hållplats.
+    const place =
+      places.find(item => item.type === "PLACE" && item.name) ||
+      places.find(item => item.name && item.country);
+
+    if (!place) {
+      throw new Error("Ingen stad hittades.");
+    }
+
+    const name = place.name;
+    const countryCode = String(place.country || "").toUpperCase();
+
+    const country = countryCode
+      ? new Intl.DisplayNames(["sv"], {
+          type: "region"
+        }).of(countryCode)
+      : "";
+
+    // Hämta en representativ bild från Wikipedias bilddata.
+    const imageUrl = new URL(
+      "https://en.wikipedia.org/w/api.php"
+    );
+
+    imageUrl.search = new URLSearchParams({
+      action: "query",
+      format: "json",
+      origin: "*",
+      redirects: "1",
+      prop: "pageimages",
+      piprop: "thumbnail",
+      pithumbsize: "1600",
+      titles: name
+    });
+
+    const imageResponse = await fetch(imageUrl);
+
+    if (!imageResponse.ok) {
+      throw new Error("Kunde inte hämta stadsbilden.");
+    }
+
+    const imageData = await imageResponse.json();
+
+    const pages = Object.values(
+      imageData.query?.pages || {}
+    );
+
+    const image = pages.find(
+      page => page.thumbnail?.source
+    )?.thumbnail?.source;
+
+    if (!image) {
+      throw new Error("Ingen stadsbild hittades.");
+    }
+
+    // Ladda bilden innan vi visar stadssektionen.
+    await new Promise((resolve, reject) => {
+      const testImage = new Image();
+
+      testImage.onload = resolve;
+      testImage.onerror = reject;
+      testImage.src = image;
+    });
+
+    // Sätt stadens information.
+    cityName.textContent = name;
+    cityCountry.textContent = country;
+
+    // Sätt bakgrundsbilden.
+    hero.style.setProperty(
+      "--city-image",
+      `url("${image}")`
+    );
+
+    // Aktivera stadsbilden.
+    hero.classList.add("has-city-image");
+
+    // Visa stadens namn och land.
+    caption.hidden = false;
+
+    // Dölj den vanliga herotexten.
+    fallback.hidden = true;
+
+  } catch (error) {
+    // Om användaren nekar platsåtkomst,
+    // eller om något annat misslyckas,
+    // behåller vi den vanliga herotexten.
+
+    console.info("Stadsbild visas inte:", error.message);
+  }
+};
+
+// Starta automatiskt när sidan laddas.
+initCityHero();
+
   $$(".field").forEach((field) => field.addEventListener("click", (event) => {
     if (event.target === field) $("input", field).focus();
   }));
