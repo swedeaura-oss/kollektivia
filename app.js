@@ -449,7 +449,10 @@ initCityHero();
       // Deduplikera endast på unikt stopId.
       // Olika plattformar med samma namn eller parentId
       // ska behållas som separata hållplatslägen.
-      const stopsById = new Map();
+     
+      // Deduplikera samma hållplats-ID endast när även koordinaterna
+      // är identiska. Olika fysiska hållplatslägen ska behållas.
+      const stopsByLocation = new Map();
 
       (Array.isArray(stops) ? stops : []).forEach((stop) => {
         const stopId = String(stop.stopId || "").trim();
@@ -463,44 +466,43 @@ initCityHero();
         if (!supportedMapCountries.has(country)) return;
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
 
-        const mode = markerMode(stop.modes || []);
+        const modes = Array.isArray(stop.modes) ? stop.modes : [];
+        const mode = markerMode(modes);
 
         if (!mode) return;
 
-        if (!stopsById.has(stopId)) {
-          stopsById.set(stopId, {
-            stopId,
-            name: stop.name || "Hållplats",
-            parentId: stop.parentId || "",
-            tz: stop.tz || "",
-            lat,
-            lon,
-            country: country.toUpperCase(),
-            modes: Array.isArray(stop.modes) ? stop.modes : [],
-            mode
-          });
+        // Samma ID kan förekomma på flera fysiska platser.
+        const locationKey =
+          `${stopId}@${lat.toFixed(7)},${lon.toFixed(7)}`;
+
+        const existing = stopsByLocation.get(locationKey);
+
+        if (existing) {
+          existing.modes = [
+            ...new Set([...existing.modes, ...modes])
+          ];
+          existing.mode = markerMode(existing.modes) || existing.mode;
+          return;
         }
+
+        stopsByLocation.set(locationKey, {
+          stopId,
+          name: stop.name || "Hållplats",
+          parentId: stop.parentId || "",
+          tz: stop.tz || "",
+          lat,
+          lon,
+          country: country.toUpperCase(),
+          modes,
+          mode
+        });
       });
 
-      const features = [...stopsById.values()].map((stop) => ({
+      const features = [...stopsByLocation.values()].map((stop) => ({
         type: "Feature",
-        id: stop.stopId,
-        geometry: {
-          type: "Point",
-          coordinates: [stop.lon, stop.lat]
-        },
-        properties: {
-          name: stop.name,
-          stopId: stop.stopId,
-          parentId: stop.parentId,
-          tz: stop.tz,
-          lat: stop.lat,
-          lon: stop.lon,
-          country: stop.country,
-          modes: stop.modes.join(" "),
-          mode: stop.mode
-        }
-      }));
+        // Unikt ID för varje fysiskt hållplatsläge.
+        id: `${stop.stopId}@${stop.lat.toFixed(7)},${stop.lon.toFixed(7)}`,
+
 
       // Kontrollera igen innan kartans data uppdateras.
       if (stopsController !== currentController) return;
