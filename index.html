@@ -67,15 +67,41 @@
 
   <main id="view-resa">
     <div class="workspace">
-      <section class="hero">
-        <p class="hero-kicker"><span class="kicker-dot"></span>KOLLEKTIVT, VAR DU ÄN ÄR</p>
-        <h1>Världen är närmare än du tror.</h1>
-        <p>En svensk reseplanerare för hållplatser, byten och avgångar i Europa och USA.</p>
-        <div class="hero-stamp" aria-label="Hållplatsförslag i 14 länder">
-          <span class="stamp-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span><strong>14 länder</strong><small>en resa i taget</small></span>
-        </div>
-      </section>
+      <section class="hero" id="cityHero" aria-label="Din nuvarande stad">
+
+  <!-- Visas om platstjänster nekas eller inte fungerar -->
+  <div class="hero-fallback" id="heroFallback">
+    <p class="hero-kicker">
+      <span class="kicker-dot"></span>
+      KOLLEKTIVT, VAR DU ÄN ÄR
+    </p>
+
+    <h1>Världen är närmare än du tror.</h1>
+
+    <p>
+      En svensk reseplanerare för hållplatser,
+      byten och avgångar i Europa och USA.
+    </p>
+
+    <div class="hero-stamp" aria-label="Hållplatsförslag i 14 länder">
+      <span class="stamp-mark" aria-hidden="true">
+        <i></i><i></i><i></i>
+      </span>
+      <span>
+        <strong>14 länder</strong>
+        <small>en resa i taget</small>
+      </span>
+    </div>
+  </div>
+
+  <!-- Visas när staden har identifierats -->
+  <div class="city-caption" id="cityCaption" hidden>
+    <span class="city-eyebrow">DU ÄR HÄR</span>
+    <h1 id="cityName"></h1>
+    <p id="cityCountry"></p>
+  </div>
+
+</section>
 
       <form class="planner card" id="planner" novalidate>
       <div class="planner-heading">
