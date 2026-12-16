@@ -460,6 +460,25 @@ initCityHero();
     subtitle.className = "departure-subtitle";
     const subtitleIcon = createTransportIcon(stop.mode || "bus");
     subtitle.append(subtitleIcon, document.createTextNode(`${mapModeNames[stop.mode] || "Kollektivtrafik"} · Kommande avgångar`));
+    const searchTrip = document.createElement("button");
+searchTrip.type = "button";
+searchTrip.className = "departure-search";
+searchTrip.textContent = "Sök resa";
+
+searchTrip.addEventListener("click", () => {
+  from.value = stop.name || "Hållplats";
+  from.dataset.stopId = stop.stopId || "";
+  from.dataset.lat = String(stop.lat ?? "");
+  from.dataset.lon = String(stop.lon ?? "");
+  from.dataset.country = stop.country || "";
+  from.dataset.tz = stop.tz || "";
+  from.dataset.type = "STOP";
+  delete from.dataset.position;
+
+  clearError(from);
+  showPage("resa");
+  window.setTimeout(() => to.focus({ preventScroll: true }), 270);
+});
     const loading = document.createElement("p");
     loading.className = "departure-loading";
     loading.textContent = "Hämtar tider …";
