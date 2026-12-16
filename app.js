@@ -499,9 +499,24 @@ initCityHero();
       });
 
       const features = [...stopsByLocation.values()].map((stop) => ({
-        type: "Feature",
-        // Unikt ID för varje fysiskt hållplatsläge.
-        id: `${stop.stopId}@${stop.lat.toFixed(7)},${stop.lon.toFixed(7)}`,
+  type: "Feature",
+  id: `${stop.stopId}@${stop.lat.toFixed(7)},${stop.lon.toFixed(7)}`,
+  geometry: {
+    type: "Point",
+    coordinates: [stop.lon, stop.lat]
+  },
+  properties: {
+    name: stop.name,
+    stopId: stop.stopId,
+    parentId: stop.parentId,
+    tz: stop.tz,
+    lat: stop.lat,
+    lon: stop.lon,
+    country: stop.country,
+    modes: stop.modes.join(" "),
+    mode: stop.mode
+  }
+}));
 
 
       // Kontrollera igen innan kartans data uppdateras.
