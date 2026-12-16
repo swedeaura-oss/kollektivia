@@ -482,7 +482,7 @@ searchTrip.addEventListener("click", () => {
     const loading = document.createElement("p");
     loading.className = "departure-loading";
     loading.textContent = "Hämtar tider …";
-    departureContent.append(title, subtitle, loading);
+    departureContent.append(title, subtitle, searchTrip, loading);
     animateContents(departureContent);
     const params = new URLSearchParams({ stopId: stop.stopId, n: "10", radius: "0", exactRadius: "true" });
     try {
@@ -518,7 +518,7 @@ searchTrip.addEventListener("click", () => {
         row.append(time, dot, details);
         timeline.append(row);
       });
-      departureContent.replaceChildren(title, subtitle);
+      departureContent.replaceChildren(title, subtitle, searchTrip);
       if (departures.length) departureContent.append(timeline);
       else {
         const empty = document.createElement("p");
@@ -532,7 +532,7 @@ searchTrip.addEventListener("click", () => {
         const message = document.createElement("p");
         message.className = "departure-loading";
         message.textContent = "Avgångarna kunde inte hämtas just nu.";
-        departureContent.replaceChildren(title, subtitle, message);
+        departureContent.replaceChildren(title, subtitle, searchTrip, message);
         animateContents(departureContent);
       }
     }
